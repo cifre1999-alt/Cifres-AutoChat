@@ -21,9 +21,7 @@ jobs:
         run: |
           echo "Archivos disponibles:"
           ls -lah
-
           ZIP="Cifres-AutoChat-proyecto(2).zip"
-
           if [ ! -f "$ZIP" ]; then
             echo "ERROR: No se encontró $ZIP"
             exit 1
@@ -38,21 +36,39 @@ jobs:
       - name: Descomprimir proyecto
         run: unzip -o "Cifres-AutoChat-proyecto(2).zip" -d .
 
-      - name: Inspeccionar archivos de notificaciones
+      - name: Diagnosticar servicio de notificaciones
         run: |
-          echo "========== ESTRUCTURA DEL PROYECTO =========="
-          find . -maxdepth 5 -type f \
-            \( -name "*.kt" -o -name "*.java" -o -name "*.xml" -o -name "*.gradle.kts" \) \
-            | sort
+          mkdir -p diagnostico
 
-          echo "========== SERVICIOS Y NOTIFICACIONES =========="
+          echo "========== ESTRUCTURA DEL PROYECTO ==========" | tee diagnostico/informe.txt
+          find . -maxdepth 7 -type f \
+            \( -name "*.kt" -o -name "*.java" -o -name "*.xml" -o -name "*.gradle.kts" \) \
+            | sort | tee -a diagnostico/informe.txt
+
+          echo "========== MANIFEST ANDROID ==========" | tee -a diagnostico/informe.txt
+          find . -name AndroidManifest.xml -type f -print \
+            -exec cat {} \; | tee -a diagnostico/informe.txt
+
+          echo "========== SERVICIOS Y RESPUESTAS ==========" | tee -a diagnostico/informe.txt
           grep -RniE \
-            "NotificationListenerService|onNotificationPosted|NotificationManager|RemoteInput|WhatsApp|notificationListener|notification_access" \
+            "NotificationListenerService|onNotificationPosted|onListenerConnected|RemoteInput|PendingIntent|WhatsApp|notificationListener|notification_access|requestRebind" \
             app/src \
             --include="*.kt" \
             --include="*.java" \
             --include="*.xml" \
-            || true
+            | tee -a diagnostico/informe.txt || true
+
+          echo "========== CONFIGURACION GRADLE ==========" | tee -a diagnostico/informe.txt
+          find . -maxdepth 4 -name "build.gradle*" -type f \
+            -exec sh -c 'echo "---- $1 ----"; cat "$1"' _ {} \; \
+            | tee -a diagnostico/informe.txt
+
+      - name: Guardar informe de diagnóstico
+        uses: actions/upload-artifact@v4
+        with:
+          name: Diagnostico-Cifres-AutoChat
+          path: diagnostico/informe.txt
+          if-no-files-found: error
 
       - name: Corregir compatibilidad Java y Kotlin
         run: |
