@@ -24,7 +24,7 @@ jobs:
           java-version: '17'
 
       - name: Descomprimir proyecto
-        run: unzip -o Cifres-AutoChat-proyecto.zip -d .
+        run: unzip -o Cifres-AutoChat-proyecto(2).zip -d .
 
       - name: Corregir compatibilidad Java y Kotlin
         run: |
