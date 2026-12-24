@@ -4,7 +4,8 @@ name: Compilar Cifres AutoChat APK
 on:
   workflow_dispatch:
   push:
-    branches: [ "principal" ]
+    branches:
+      - principal
 
 permissions:
   contents: read
@@ -14,8 +15,18 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Descargar proyecto
+      - name: Descargar repositorio
         uses: actions/checkout@v4
+
+      - name: Comprobar archivo ZIP
+        run: |
+          echo "Archivos disponibles:"
+          ls -lah
+          ZIP="Cifres-AutoChat-proyecto(2).zip"
+          if [ ! -f "$ZIP" ]; then
+            echo "ERROR: No se encontró $ZIP"
+            exit 1
+          fi
 
       - name: Configurar Java 17
         uses: actions/setup-java@v4
@@ -24,7 +35,7 @@ jobs:
           java-version: '17'
 
       - name: Descomprimir proyecto
-        run: unzip -o Cifres-AutoChat-proyecto(2).zip -d .
+        run: unzip -o "Cifres-AutoChat-proyecto(2).zip" -d .
 
       - name: Corregir compatibilidad Java y Kotlin
         run: |
@@ -32,12 +43,16 @@ jobs:
           from pathlib import Path
 
           p = Path("app/build.gradle.kts")
+          if not p.exists():
+              raise SystemExit("ERROR: No se encontró app/build.gradle.kts")
+
           s = p.read_text()
 
           if "kotlinOptions" not in s:
               pos = s.rfind("\n}")
               if pos < 0:
                   raise SystemExit("No se encontró el bloque android")
+
               config = """
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -64,3 +79,5 @@ jobs:
         with:
           name: Cifres-AutoChat
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
